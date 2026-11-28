@@ -1,0 +1,43 @@
+name: Release GlassInstaller
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Build glass-installer.jar
+        run: |
+          chmod +x gradlew
+          ./gradlew clean jar
+
+      - name: Collect release files
+        run: |
+          mkdir -p release-assets
+          cp build/libs/glass-installer.jar release-assets/
+          cp README.md release-assets/
+          [ -f LICENSE ] && cp LICENSE release-assets/ || true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Glass Installer ${{ github.ref_name }}
+          body_path: README.md
+          files: release-assets/*
